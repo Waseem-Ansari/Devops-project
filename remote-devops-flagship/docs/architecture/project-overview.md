@@ -98,3 +98,5 @@ using AWS, Terraform, Docker and automated CI/CD.
 ## 13. Project Status
 
 Day 1: Repository preparation and architecture documentation.
+Day 2: Multi-stage Dockerfile implemented.
+Day 3: GitHub Actions Workflow YAML created.
