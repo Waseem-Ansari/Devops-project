@@ -45,7 +45,7 @@ jobs:
           python-version: "3.12"
           #cache: pip setting saves your downloaded libraries in GitHub's memory so the next run doesn't re-download them from scratch.
           cache: pip
-          cache-dependency-path: remote-devops-flagship/app/requirements.txt
+          cache-dependency-path: app/requirements.txt
 
       # 3. Install dependencies & pytest (runs inside remote-devops-flagship/)
       - name: Install dependencies
