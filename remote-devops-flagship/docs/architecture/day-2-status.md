@@ -14,5 +14,4 @@
 - [ ] Container and image inspected
 - [ ] Documentation committed
 
-## Issues
-Record any errors and their resolutions here.
+
