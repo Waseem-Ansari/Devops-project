@@ -14,8 +14,6 @@
 ## AWS Resources
 No AWS resources provisioned.
 
-## Known Issues
-Record any existing test, dependency, Docker or Git issues here.
 
 ## Next Stage
 Review and improve Docker engineering:
