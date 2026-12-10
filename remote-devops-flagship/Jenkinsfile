@@ -33,28 +33,34 @@ pipeline {
         // STAGE 2: Run unit tests inside a temporary Python container (keeps Jenkins itself clean)
         stage('Python Tests') {
             steps {
-                sh '''
-                    docker run --rm \
-                    -v "$WORKSPACE:/workspace" \
-                    -w /workspace \
-                    python:3.12-slim \
-                    sh -c "pip install --no-cache-dir -r app/requirements.txt pytest && pytest -q"
-                '''
+                dir('remote-devops-flagship') {
+                    sh '''
+                      docker run --rm \
+                      -v "$PWD:/workspace" \
+                      -w /workspace \
+                      python:3.12-slim \
+                      sh -c "pip install --no-cache-dir -r app/requirements.txt pytest && pytest -q"
+                    '''
                 // --rm: delete container right after pytest finishes
                 // -v "$WORKSPACE:/workspace": mount Jenkins's code folder into the container
                 // -w /workspace: set working directory inside container
                 // pytest -q: run tests in quiet/concise mode
+                }
             }
+
         }
 
         // STAGE 3: Build the production Docker image tagged with the Jenkins build number
         stage('Docker Build') {
             steps {
-                sh '''
-                    docker build \
-                    -f docker/Dockerfile \
-                    -t ${IMAGE_NAME}:${IMAGE_TAG} .
-                '''
+                dir('remote-devops-flagship') {
+                    
+                  sh '''
+                      docker build \
+                      -f docker/Dockerfile \
+                      -t ${IMAGE_NAME}:${IMAGE_TAG} .
+                  '''
+                 }
             }
         }
 
