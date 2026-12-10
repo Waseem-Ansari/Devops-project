@@ -32,7 +32,6 @@ pipeline {
 
         // STAGE 2: Run unit tests inside a temporary Python container (keeps Jenkins itself clean)
         stage('Python Tests') {
-            stage('Python Tests') {
             steps {
                 dir('remote-devops-flagship') {
                     sh '''
@@ -105,6 +104,7 @@ pipeline {
         always {
             // Always delete the test container and network whether the build passed or failed
             sh '''
+                docker rm -f pytest-runner || true
                 docker rm -f ${CONTAINER_NAME} || true
                 docker network rm ${NETWORK_NAME} || true
             '''
