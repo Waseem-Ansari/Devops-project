@@ -1,0 +1,30 @@
+services:
+  jenkins:
+    # 1. Build the custom Jenkins image from the Dockerfile in the current folder (.)
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # 2. Give the container a fixed, readable name instead of a random Docker name
+    container_name: jenkins-controller
+
+    # 3. Run as root so Jenkins has permission to talk to the host's /var/run/docker.sock
+    user: root
+
+    # 4. Security Best Practice: Bind port 8080 ONLY to localhost (127.0.0.1)
+    #    This prevents random people on your local network/internet from accessing Jenkins directly
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    # 5. Storage & Docker Engine Access
+    volumes:
+      - jenkins_home:/var/jenkins_home           # Named volume: saves Jenkins jobs, plugins & passwords permanently
+      - /var/run/docker.sock:/var/run/docker.sock # Docker Socket: lets Jenkins control the host's Docker engine
+
+    # 6. Auto-healing: Automatically restart Jenkins if it crashes or if the server reboots,
+    #    unless you manually stopped it with 'docker compose stop'
+    restart: unless-stopped
+
+# 7. Declare the managed named volume at the bottom so Docker creates and tracks it
+volumes:
+  jenkins_home:
