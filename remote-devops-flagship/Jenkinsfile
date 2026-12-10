@@ -32,14 +32,23 @@ pipeline {
 
         // STAGE 2: Run unit tests inside a temporary Python container (keeps Jenkins itself clean)
         stage('Python Tests') {
+            stage('Python Tests') {
             steps {
                 dir('remote-devops-flagship') {
                     sh '''
-                      docker run --rm \
-                      -v "$PWD:/workspace" \
-                      -w /workspace \
-                      python:3.12-slim \
-                      sh -c "pip install --no-cache-dir -r app/requirements.txt pytest && pytest -q"
+                        # Remove any leftover test container just in case
+                        docker rm -f pytest-runner || true
+
+                        # Create the container without starting it yet
+                        docker create --name pytest-runner -w /workspace python:3.12-slim \
+                            sh -c "pip install --no-cache-dir -r app/requirements.txt pytest && pytest -q"
+
+                        # Copy your code from Jenkins's container into the Python container
+                        docker cp . pytest-runner:/workspace
+
+                        # Run the container and stream logs (-a), then clean up
+                        docker start -a pytest-runner
+                        docker rm -f pytest-runner
                     '''
                 // --rm: delete container right after pytest finishes
                 // -v "$WORKSPACE:/workspace": mount Jenkins's code folder into the container
