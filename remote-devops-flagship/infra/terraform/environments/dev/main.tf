@@ -44,3 +44,12 @@ module "compute" {
 
   iam_instance_profile_name = module.security.ec2_iam_instance_profile_name
 }
+
+
+module "ecr" {
+  source = "../../modules/ecr"
+
+  repository_name = "remote-devops-flagship"
+  project_name    = "remote-devops-flagship"
+  environment     = "dev"
+}

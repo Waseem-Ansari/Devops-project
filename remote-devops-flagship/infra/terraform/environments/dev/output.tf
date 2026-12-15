@@ -32,3 +32,19 @@ output "ec2_security_group_id" {
   description = "EC2 security group ID"
   value       = module.security.ec2_security_group_id
 }
+
+
+output "ecr_repository_url" {
+  description = "Private ECR repository URL"
+  value       = module.ecr.repository_url
+}
+
+output "ecr_repository_name" {
+  description = "ECR repository name"
+  value       = module.ecr.repository_name
+}
+
+output "ecr_registry_id" {
+  description = "AWS registry account ID"
+  value       = module.ecr.registry_id
+}
