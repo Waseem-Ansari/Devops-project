@@ -13,4 +13,22 @@ output "private_subnet_ids" {
   value       = module.network.private_subnet_ids
 }
 
+output "ec2_instance_id" {
+  description = "Application EC2 instance ID"
+  value       = module.compute.instance_id
+}
 
+output "ec2_public_ip" {
+  description = "Application EC2 public IP"
+  value       = module.compute.instance_public_ip
+}
+
+output "ec2_iam_role_arn" {
+  description = "EC2 Systems Manager IAM role ARN"
+  value       = module.security.ec2_iam_role_arn
+}
+
+output "ec2_security_group_id" {
+  description = "EC2 security group ID"
+  value       = module.security.ec2_security_group_id
+}

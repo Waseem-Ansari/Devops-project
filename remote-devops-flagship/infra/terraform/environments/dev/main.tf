@@ -18,3 +18,29 @@ module "network" {
 
   tags = local.common_tags
 }
+
+module "security" {
+  source = "../../modules/security"
+
+  project_name = "remote-devops-flagship"
+  environment  = "dev"
+
+  # Reuse the VPC created on Day 5.
+  vpc_id = module.network.vpc_id
+}
+
+module "compute" {
+  source = "../../modules/compute"
+
+  project_name = "remote-devops-flagship"
+  environment  = "dev"
+
+  instance_type = "t3.micro"
+
+  # Reuse the first public subnet created on Day 5.
+  public_subnet_id = module.network.public_subnet_ids[0]
+
+  security_group_id = module.security.ec2_security_group_id
+
+  iam_instance_profile_name = module.security.ec2_iam_instance_profile_name
+}
