@@ -77,7 +77,7 @@ jobs:
                 ("docker pull " + $image),
                 "docker rm -f remote-devops-app || true",
                 ("docker run -d --name remote-devops-app --restart unless-stopped -p " + $host_port + ":" + $container_port + " " + $image),
-                ("curl --retry 5 --retry-delay 2 --retry-connrefused -fsS http://localhost:" + $host_port + "/health")
+                ("curl --retry 10 --retry-delay 2 --retry-all-errors -fsS http://localhost:" + $host_port + "/health")
               ]
             }')
 
