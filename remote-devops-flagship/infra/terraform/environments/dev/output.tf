@@ -48,3 +48,7 @@ output "ecr_registry_id" {
   description = "AWS registry account ID"
   value       = module.ecr.registry_id
 }
+
+output "github_deploy_role_arn" {
+  value = module.github_oidc.github_deploy_role_arn
+}

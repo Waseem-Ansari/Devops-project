@@ -1,3 +1,4 @@
+data "aws_caller_identity" "current" {}
 
 locals {
   common_tags = merge(var.tags, {
@@ -52,4 +53,21 @@ module "ecr" {
   repository_name = "remote-devops-flagship"
   project_name    = "remote-devops-flagship"
   environment     = "dev"
+}
+
+
+module "github_oidc" {
+  source = "../../modules/github-oidc"
+
+  project_name = "remote-devops-flagship"
+  aws_region   = "ap-southeast-2"
+
+  aws_account_id = data.aws_caller_identity.current.account_id
+
+  github_oidc_provider_arn = "arn:aws:iam::862902859175:oidc-provider/token.actions.githubusercontent.com"
+
+  # The GitHub repository is the parent repository,
+  # not the remote-devops-flagship subdirectory.
+  github_repository = "Waseem-Ansari/Devops-project"
+  github_branch     = "main"
 }

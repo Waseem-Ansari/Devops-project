@@ -1,0 +1,114 @@
+name: Build and Deploy to AWS
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "remote-devops-flagship/**"
+      - ".github/workflows/deploy-aws-flagship.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+
+jobs:
+  build-and-deploy:
+    name: Build, Push and Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image
+        id: build-image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: sha-${{ github.sha }}
+        run: |
+          docker build \
+            -f remote-devops-flagship/docker/Dockerfile \
+            -t "$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" \
+            remote-devops-flagship
+
+          docker push "$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+
+          echo "image=$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy image through SSM
+        env:
+          IMAGE_URI: ${{ steps.build-image.outputs.image }}
+          CONTAINER_PORT: ${{ vars.EC2_CONTAINER_PORT }}
+          HOST_PORT: ${{ vars.EC2_HOST_PORT }}
+        run: |
+          test -n "$CONTAINER_PORT"
+          test -n "$HOST_PORT"
+
+          PARAMS=$(jq -n \
+            --arg image "$IMAGE_URI" \
+            --arg region "$AWS_REGION" \
+            --arg repository "$ECR_REPOSITORY" \
+            --arg container_port "$CONTAINER_PORT" \
+            --arg host_port "$HOST_PORT" \
+            '{
+              commands: [
+                "set -e",
+                ("aws ecr get-login-password --region " + $region + " | docker login --username AWS --password-stdin " + ($image | split("/")[0])),
+                ("docker pull " + $image),
+                "docker rm -f remote-devops-app || true",
+                ("docker run -d --name remote-devops-app --restart unless-stopped -p " + $host_port + ":" + $container_port + " " + $image),
+                ("curl -fsS http://localhost:" + $host_port + "/health")
+              ]
+            }')
+
+          COMMAND_ID=$(aws ssm send-command \
+            --targets "Key=tag:Project,Values=remote-devops-flagship" \
+                      "Key=tag:Environment,Values=dev" \
+            --document-name "AWS-RunShellScript" \
+            --comment "Deploy remote-devops-flagship image" \
+            --parameters "$PARAMS" \
+            --query "Command.CommandId" \
+            --output text)
+
+          echo "SSM Command ID: $COMMAND_ID"
+
+          INSTANCE_IDS=$(aws ec2 describe-instances \
+            --filters \
+              "Name=tag:Project,Values=remote-devops-flagship" \
+              "Name=tag:Environment,Values=dev" \
+              "Name=instance-state-name,Values=running" \
+            --query "Reservations[].Instances[].InstanceId" \
+            --output text)
+
+          test -n "$INSTANCE_IDS"
+
+          for INSTANCE_ID in $INSTANCE_IDS; do
+            aws ssm wait command-executed \
+              --command-id "$COMMAND_ID" \
+              --instance-id "$INSTANCE_ID"
+
+            aws ssm get-command-invocation \
+              --command-id "$COMMAND_ID" \
+              --instance-id "$INSTANCE_ID" \
+              --query "{Status:Status,Output:StandardOutputContent,Errors:StandardErrorContent}"
+          done

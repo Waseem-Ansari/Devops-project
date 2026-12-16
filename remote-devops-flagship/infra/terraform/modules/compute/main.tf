@@ -29,6 +29,7 @@ resource "aws_instance" "app" {
 
   tags = {
     Name        = "${var.project_name}-app-server"
+    Project     = var.project_name
     Environment = var.environment
     ManagedBy   = "Terraform"
   }
