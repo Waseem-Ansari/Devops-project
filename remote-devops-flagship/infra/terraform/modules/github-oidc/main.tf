@@ -85,7 +85,7 @@ data "aws_iam_policy_document" "github_deploy" {
     actions = [
       "ssm:SendCommand"
     ]
-
+  
     resources = [
       "arn:${data.aws_partition.current.partition}:ec2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:instance/*"
     ]
@@ -114,6 +114,11 @@ data "aws_iam_policy_document" "github_deploy" {
     ]
 
     resources = ["*"]
+  }
+  statement {
+  effect    = "Allow"
+  actions   = ["ec2:DescribeInstances"]
+  resources = ["*"]
   }
 }
 

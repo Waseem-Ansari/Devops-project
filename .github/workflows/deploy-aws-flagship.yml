@@ -9,7 +9,7 @@ on:
       - ".github/workflows/deploy-aws-flagship.yml"
 
   workflow_dispatch:
-
+#permissions: id-token: write lets GitHub mint a temporary JWT token for that single run. aws-actions/configure-aws-credentials trades that JWT with AWS STS (AssumeRoleWithWebIdentity) for temporary credentials that automatically expire after the job finishes.
 permissions:
   contents: read
   id-token: write
@@ -77,7 +77,7 @@ jobs:
                 ("docker pull " + $image),
                 "docker rm -f remote-devops-app || true",
                 ("docker run -d --name remote-devops-app --restart unless-stopped -p " + $host_port + ":" + $container_port + " " + $image),
-                ("curl -fsS http://localhost:" + $host_port + "/health")
+                ("curl --retry 5 --retry-delay 2 --retry-connrefused -fsS http://localhost:" + $host_port + "/health")
               ]
             }')
 
