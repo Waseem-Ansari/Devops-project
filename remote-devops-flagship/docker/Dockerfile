@@ -50,8 +50,10 @@ COPY --from=builder $VIRTUAL_ENV $VIRTUAL_ENV
 # Copy the application code
 COPY app/app.py .
 
-# Remove all remaining setuptools packages and dist-info metadata across the filesystem
-RUN find / -iname "*setuptools*" -exec rm -rf {} + 2>/dev/null || true
+# Remove setuptools and the base image's stale buildinfo SBOM metadata
+RUN find / -iname "*setuptools*" -exec rm -rf {} + 2>/dev/null || true \
+    && find / -iname "*.spdx*" -exec rm -rf {} + 2>/dev/null || true \
+    && rm -rf /root/buildinfo
 
 # Create an unprivileged user and switch to it
 #Gives appuser a /home/appuser directory (some Python libraries crash if there is no home folder to write config/cache files to).
