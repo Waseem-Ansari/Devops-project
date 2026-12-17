@@ -41,7 +41,8 @@ ENV PYTHONUNBUFFERED=1
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
-    
+    && /usr/local/bin/pip install --no-cache-dir --upgrade "setuptools>=78.1.1"
+
 WORKDIR /app
 
 # Copy the virtual environment from the builder stage
