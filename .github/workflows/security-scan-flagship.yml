@@ -1,0 +1,97 @@
+
+name: DevSecOps Security Pipeline
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "remote-devops-flagship/**"
+      - ".github/workflows/security-scan.yml"
+
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "remote-devops-flagship/**"
+      - ".github/workflows/security-scan.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sonarqube:
+    name: SonarQube Code Analysis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+        #Downloads full Git history so SonarQube can detect New Code
+          fetch-depth: 0
+
+      - name: Run SonarQube analysis
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        with:
+          projectBaseDir: remote-devops-flagship
+          #Forces the GitHub Actions job to wait for SonarQube Cloud's Quality Gate verdict and fail the pipeline if new bugs, vulnerabilities, or code smells exceed thresholds
+          args: >
+            -Dsonar.qualitygate.wait=true
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  trivy:
+    name: Trivy Security Scanning
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Scan source files and dependencies
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+        #Scans remote-devops-flagship for known CVEs in requirements.txt and hardcoded secrets/API keys
+          scan-type: fs
+          scan-ref: remote-devops-flagship
+          scanners: vuln,secret
+          format: table
+          output: trivy-fs-report.txt
+          #Fails (exit-code: "1") if any unignored CRITICAL or HIGH issues with available fixes (ignore-unfixed: true) are found
+          exit-code: "1"
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Build application Docker image
+        run: |
+          docker build \
+            -f remote-devops-flagship/docker/Dockerfile \
+            -t remote-devops-flagship:${{ github.sha }} \
+            remote-devops-flagship
+
+      - name: Scan Docker image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+        # Scans the built container OS packages (python:3.12-slim) and installed Python wheels for CRITICAL/HIGH vulnerabilities before the image ever reaches production
+          scan-type: image
+          image-ref: remote-devops-flagship:${{ github.sha }}
+          scanners: vuln
+          format: table
+          output: trivy-image-report.txt
+          exit-code: "1"
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Upload Trivy reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy-security-reports
+          path: |
+            trivy-fs-report.txt
+            trivy-image-report.txt
+          if-no-files-found: ignore
+          retention-days: 7
