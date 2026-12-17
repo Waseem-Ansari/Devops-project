@@ -1,0 +1,66 @@
+
+name: Production Readiness Validation
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "remote-devops-flagship/**"
+      - ".github/workflows/production-readiness.yml"
+
+  push:
+    branches:
+      - main
+    paths:
+      - "remote-devops-flagship/**"
+      - ".github/workflows/production-readiness.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform-validation:
+    name: Terraform Validation
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: remote-devops-flagship/infra/terraform/environments/dev
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform format check
+        run: terraform fmt -check -recursive ../../
+
+      - name: Terraform initialize without backend
+        run: terraform init -backend=false
+
+      - name: Terraform validate
+        run: terraform validate
+
+  docker-validation:
+    name: Docker Build Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build application image
+        run: |
+          docker build \
+            -f remote-devops-flagship/docker/Dockerfile \
+            -t remote-devops-flagship:readiness-test \
+            remote-devops-flagship
+
+      - name: Inspect image
+        run: |
+          docker image inspect remote-devops-flagship:readiness-test
