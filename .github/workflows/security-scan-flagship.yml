@@ -68,6 +68,8 @@ jobs:
       - name: Build application Docker image
         run: |
           docker build \
+            --sbom=false \
+            --provenance=false \
             -f remote-devops-flagship/docker/Dockerfile \
             -t remote-devops-flagship:${{ github.sha }} \
             remote-devops-flagship
