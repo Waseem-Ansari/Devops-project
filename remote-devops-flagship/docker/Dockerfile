@@ -41,7 +41,8 @@ ENV PYTHONUNBUFFERED=1
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
-    && /usr/local/bin/pip install --no-cache-dir --upgrade "setuptools>=78.1.1"
+    && rm -rf /usr/local/lib/python*/ensurepip \
+    && /usr/local/bin/pip uninstall -y setuptools wheel || true
 
 WORKDIR /app
 
