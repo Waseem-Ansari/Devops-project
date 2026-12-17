@@ -42,14 +42,15 @@ RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && rm -rf /usr/local/lib/python*/ensurepip \
-    && /usr/local/bin/pip uninstall -y setuptools wheel || true
+    && VIRTUAL_ENV="" /usr/local/bin/pip uninstall -y setuptools wheel
 
 WORKDIR /app
 
 # Copy the virtual environment from the builder stage
 COPY --from=builder $VIRTUAL_ENV $VIRTUAL_ENV
 
-
+# Also ensure /opt/venv has no build tools at runtime
+RUN /opt/venv/bin/pip uninstall -y setuptools wheel || true
 
 # Copy the application code
 COPY app/app.py .
