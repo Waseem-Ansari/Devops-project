@@ -21,7 +21,7 @@ COPY app/requirements.txt .
 
 #--no-cache-dir: Tells pip to delete the downloaded .whl / .tar.gz installer files immediately after installing.
 #Updates pip first so it doesn't fail on modern package formats.
-RUN pip install --no-cache-dir --upgrade pip \
+RUN pip install --no-cache-dir --upgrade pip "setuptools>=78.1.1" \
     && pip install --no-cache-dir -r requirements.txt
 
 
@@ -38,6 +38,10 @@ ENV PYTHONDONTWRITEBYTECODE=1
 #Without this, if your app crashes, Python might die before flushing its memory buffer—leaving you with zero error logs to debug what happened.
 ENV PYTHONUNBUFFERED=1
 
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+    
 WORKDIR /app
 
 # Copy the virtual environment from the builder stage
