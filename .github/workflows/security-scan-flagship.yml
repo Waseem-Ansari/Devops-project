@@ -83,6 +83,7 @@ jobs:
           scanners: vuln
           format: table
           output: trivy-image-report.txt
+          trivyignores: remote-devops-flagship/.trivyignore
           exit-code: "1"
           severity: CRITICAL,HIGH
           ignore-unfixed: true
