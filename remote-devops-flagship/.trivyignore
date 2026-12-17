@@ -1,0 +1,2 @@
+# Base image python:3.12-slim ships setuptools 70.3.0; not used at runtime by Flask/Gunicorn
+CVE-2025-47273 exp:2027-03-01
